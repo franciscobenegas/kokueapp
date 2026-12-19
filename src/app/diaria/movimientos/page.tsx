@@ -1,0 +1,23 @@
+import React from "react";
+import { HeaderMovimientos } from "./components/";
+import { getUserFromToken } from "@/utils/getUserFromToken";
+// import prisma from "@/libs/prisma";
+import { redirect } from "next/navigation";
+import { ListMovimientos } from "./components";
+
+export default async function MovimientoPage() {
+  const user = await getUserFromToken();
+
+  if (!user) {
+    redirect("/auth/login");
+  }
+
+
+
+  return (
+    <div>
+      <HeaderMovimientos  />
+      <ListMovimientos />
+    </div>
+  );
+}
