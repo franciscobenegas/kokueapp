@@ -31,6 +31,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { defaultUnico } from "@/utils/defaultUnico";
 
 interface FormProps {
   setOpenModal: Dispatch<SetStateAction<boolean>>;
@@ -121,8 +122,8 @@ export function FormNacimiento(props: FormProps) {
       fecha: hoy,
       numeroVaca: "",
       numeroTernero: "",
-      propietarioId: "",
-      potreroId: "",
+      propietarioId: defaultUnico(listPropietario),
+      potreroId: defaultUnico(listPotrero),
       //sexo: "",
       peso: 0,
       // pelaje: "",

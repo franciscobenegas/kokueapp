@@ -65,6 +65,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { defaultUnico } from "@/utils/defaultUnico";
 
 const MortandadSchema = z.object({
   fecha: z
@@ -163,11 +164,11 @@ export function FormMortandad({
     resolver: zodResolver(MortandadSchema),
     defaultValues: {
       fecha: hoy,
-      propietarioId: listPropietario?.[0]?.id ?? "",
+      propietarioId: defaultUnico(listPropietario),
       numeroAnimal: "",
-      categoriaId: listCategoria[0]?.id ?? "",
-      causaId: listCausaMortandad[0]?.id ?? "",
-      potreroId: listPotrero[0]?.id ?? "",
+      categoriaId: defaultUnico(listCategoria),
+      causaId: defaultUnico(listCausaMortandad),
+      potreroId: defaultUnico(listPotrero),
       ubicacionGps: "",
       foto1: undefined,
       foto2: undefined,

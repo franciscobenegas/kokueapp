@@ -23,6 +23,8 @@ import { toast } from "sonner";
 
 const formSchema = z.object({
   nombre: z.string().min(3),
+  hectareas: z.coerce.number().optional(),
+  capacidadUA: z.coerce.number().optional(),
 });
 
 interface FormProps {
@@ -39,6 +41,8 @@ export function FormPotrero(props: FormProps) {
     resolver: zodResolver(formSchema),
     defaultValues: {
       nombre: "",
+      hectareas: undefined,
+      capacidadUA: undefined,
     },
   });
 
@@ -53,7 +57,11 @@ export function FormPotrero(props: FormProps) {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(values),
+        body: JSON.stringify({
+          nombre: values.nombre,
+          hectareas: values.hectareas ? values.hectareas : undefined,
+          capacidadUA: values.capacidadUA ? values.capacidadUA : undefined,
+        }),
       });
 
       if (resp.ok) {
@@ -78,15 +86,53 @@ export function FormPotrero(props: FormProps) {
     <div>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8 ">
-          <div className="grid grid-cols-1 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <FormField
               control={form.control}
               name="nombre"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="sm:col-span-2">
                   <FormLabel>Nombre</FormLabel>
                   <FormControl>
                     <Input placeholder="Potrero..." type="text" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="hectareas"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Hectáreas (opcional)</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="Ej: 50"
+                      type="number"
+                      step="0.1"
+                      {...field}
+                      value={field.value ?? ""}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="capacidadUA"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Capacidad (UA) (opcional)</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="Ej: 80"
+                      type="number"
+                      step="0.1"
+                      {...field}
+                      value={field.value ?? ""}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

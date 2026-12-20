@@ -29,6 +29,7 @@ export function NavMain({
     items?: {
       title: string;
       url: string;
+      icon?: LucideIcon;
     }[];
   }[];
   onItemClick?: () => void;
@@ -69,6 +70,9 @@ export function NavMain({
                         )}
                       >
                         <Link href={subItem.url} onClick={onItemClick}>
+                          {subItem.icon && (
+                            <subItem.icon className="h-4 w-4 shrink-0" />
+                          )}
                           <span>{subItem.title} </span>
                         </Link>
                       </SidebarMenuSubButton>

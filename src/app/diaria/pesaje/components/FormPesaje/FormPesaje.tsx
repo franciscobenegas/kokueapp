@@ -32,6 +32,7 @@ import React, { Dispatch, SetStateAction, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import z from "zod";
+import { defaultUnico } from "@/utils/defaultUnico";
 
 interface PropsData {
   setOpenModal: Dispatch<SetStateAction<boolean>>;
@@ -76,12 +77,12 @@ export function FormPesaje(props: PropsData) {
     resolver: zodResolver(PesajeSchema),
     defaultValues: {
       fecha: hoy,
-      propietarioId: "",
-      motivoId: "",
+      propietarioId: defaultUnico(listPropietarios),
+      motivoId: defaultUnico(listMotivoPesaje),
       numeroAnimal: "",
       peso: 0,
-      categoriaId: "",
-      potreroId: "",
+      categoriaId: defaultUnico(listCategorias),
+      potreroId: defaultUnico(listPotreros),
       observacion: "",
     },
   });

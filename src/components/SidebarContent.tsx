@@ -14,7 +14,7 @@ export default function SidebarContent({
     <div
       className={cn(
         "w-full transition-all duration-300 xl:ml-72",
-        !open && "xl:ml-0"
+        !open && "xl:ml-20"
       )}
     >
       {children}

@@ -83,6 +83,8 @@ type DateRangeFilter = { from?: string; to?: string };
 export function DataTableMovimientos({ data }: DataTableProps) {
   const [selectedTipo, setSelectedTipo] = useState("all");
   const [selectedCategoria, setSelectedCategoria] = useState("all");
+  const [selectedPropietario, setSelectedPropietario] = useState("all");
+  const [selectedUsuario, setSelectedUsuario] = useState("all");
 
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
@@ -105,12 +107,20 @@ export function DataTableMovimientos({ data }: DataTableProps) {
   const clearFilters = () => {
     setSelectedTipo("all");
     setSelectedCategoria("all");
+    setSelectedPropietario("all");
+    setSelectedUsuario("all");
 
     table.getColumn("tipo")?.setFilterValue(undefined);
     table.getColumn("categoria")?.setFilterValue(undefined);
+    table.getColumn("propietario")?.setFilterValue(undefined);
+    table.getColumn("usuario")?.setFilterValue(undefined);
   };
 
-  const hasActiveFilters = selectedTipo !== "all" || selectedCategoria !== "all";
+  const hasActiveFilters =
+    selectedTipo !== "all" ||
+    selectedCategoria !== "all" ||
+    selectedPropietario !== "all" ||
+    selectedUsuario !== "all";
 
   // Obtener propietario dependiendo del tipo de movimiento
   const getPropietario = (row: MovimientoWithRelations): string => {
@@ -247,6 +257,11 @@ export function DataTableMovimientos({ data }: DataTableProps) {
           Usuario <ArrowUpDown className="ml-2 h-4 w-4" />
         </Button>
       ),
+      filterFn: (row, columnId, filterValue) => {
+        if (!filterValue) return true;
+        const value = row.getValue<string>(columnId);
+        return value?.toLowerCase().includes(filterValue.toLowerCase());
+      },
     },
     {
       accessorKey: "updatedAt",
@@ -388,6 +403,70 @@ export function DataTableMovimientos({ data }: DataTableProps) {
                       ].map((categoria) => (
                         <SelectItem key={categoria} value={categoria}>
                           {categoria}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="mb-2">
+                  <label className="block text-sm font-medium mb-1">
+                    Propietario
+                  </label>
+                  <Select
+                    value={selectedPropietario}
+                    onValueChange={(value) =>
+                      handleFilterChange(
+                        "propietario",
+                        value,
+                        setSelectedPropietario
+                      )
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Todos" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Todos</SelectItem>
+                      <Separator />
+                      {[
+                        ...new Set(
+                          data
+                            .map((d) => getPropietario(d))
+                            .filter((p) => p && p !== "N/A")
+                        ),
+                      ].map((propietario) => (
+                        <SelectItem key={propietario} value={propietario}>
+                          {propietario}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="mb-2">
+                  <label className="block text-sm font-medium mb-1">
+                    Usuario
+                  </label>
+                  <Select
+                    value={selectedUsuario}
+                    onValueChange={(value) =>
+                      handleFilterChange("usuario", value, setSelectedUsuario)
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Todos" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Todos</SelectItem>
+                      <Separator />
+                      {[
+                        ...new Set(
+                          data.map((d) => d.usuario).filter(Boolean)
+                        ),
+                      ].map((usuario) => (
+                        <SelectItem key={usuario} value={usuario}>
+                          {usuario}
                         </SelectItem>
                       ))}
                     </SelectContent>

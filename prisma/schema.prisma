@@ -92,6 +92,7 @@ model Propietario {
   entradas        Entrada[]
   salidas         Salida[]
   pesajes         Pesaje[]
+  animales        Animal[]
 
 
   @@index([estanciaId])
@@ -118,6 +119,7 @@ model Categoria {
   SalidaItem        SalidaItem[]
   pesajes           Pesaje[]
   movimientos       Movimiento[]
+  animales          Animal[]
 
   @@index([establesimiento])
 }
@@ -129,6 +131,7 @@ model TipoRaza {
   usuario         String
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
+  animales        Animal[]
 
   @@index([establesimiento])
 }
@@ -188,11 +191,15 @@ model Potrero {
   nombre          String
   establesimiento String
   usuario         String
+  // Enriquecimiento para carga animal (Módulo Potreros)
+  hectareas       Float?
+  capacidadUA     Float? // capacidad en Unidades Animal
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
   mortandades     Mortandad[]
   nacimiento      Nacimiento[]
   pesajes         Pesaje[]
+  animales        Animal[]
 
   @@index([establesimiento])
 }
@@ -415,4 +422,251 @@ model Movimiento {
   @@index([establesimiento])
   @@index([fecha])
   @@index([tipo])
+}
+
+// ──────────────────────────────────────────────────────────────────────────
+// MÓDULO 1 · Ficha individual del animal
+// ──────────────────────────────────────────────────────────────────────────
+
+enum EstadoAnimal {
+  ACTIVO
+  VENDIDO
+  MUERTO
+}
+
+model Animal {
+  id              String       @id @default(uuid())
+  caravana        String // identificación única (por establecimiento)
+  nombre          String?
+  sexo            Sexo
+  pelaje          Pelaje?
+  fechaNacimiento DateTime?
+  pesoActual      Float?
+  estado          EstadoAnimal @default(ACTIVO)
+
+  categoriaId     String?
+  categoria       Categoria?   @relation(fields: [categoriaId], references: [id])
+  razaId          String?
+  raza            TipoRaza?    @relation(fields: [razaId], references: [id])
+  propietarioId   String?
+  propietario     Propietario? @relation(fields: [propietarioId], references: [id])
+  potreroId       String?
+  potrero         Potrero?     @relation(fields: [potreroId], references: [id])
+
+  // Genealogía (por caravana, no FK: relationMode="prisma" no usa FKs reales)
+  madreCaravana   String?
+  padreCaravana   String?
+
+  observacion     String?
+  foto            String?
+
+  usuario         String
+  establesimiento String
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  aplicacionesSanitarias AplicacionSanitariaItem[]
+  serviciosComoVaca      Servicio[]                @relation("ServiciosVaca")
+  diagnosticos           DiagnosticoPrenez[]       @relation("DiagnosticosAnimal")
+
+  @@index([establesimiento])
+  @@index([caravana])
+  @@index([categoriaId])
+  @@index([razaId])
+  @@index([propietarioId])
+  @@index([potreroId])
+  @@index([estado])
+}
+
+// ──────────────────────────────────────────────────────────────────────────
+// MÓDULO 2 · Sanidad
+// ──────────────────────────────────────────────────────────────────────────
+
+enum TipoProductoSanitario {
+  VACUNA
+  ANTIPARASITARIO
+  VITAMINA
+  ANTIBIOTICO
+  OTRO
+}
+
+model ProductoSanitario {
+  id              String                @id @default(uuid())
+  nombre          String
+  tipo            TipoProductoSanitario @default(VACUNA)
+  descripcion     String?
+  dosisUnidad     String? // ml, cc, dosis
+  frecuenciaDias  Int? // para calcular refuerzos
+  stock           Float                 @default(0)
+  stockMinimo     Float                 @default(0)
+  usuario         String
+  establesimiento String
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+  aplicaciones    AplicacionSanitaria[]
+
+  @@index([establesimiento])
+}
+
+model AplicacionSanitaria {
+  id              String            @id @default(uuid())
+  fecha           DateTime
+  productoId      String
+  producto        ProductoSanitario @relation(fields: [productoId], references: [id])
+  dosis           Float?
+  loteFarmaco     String? // lote/partida del fármaco
+  vencimiento     DateTime? // vencimiento del fármaco
+  proximaDosis    DateTime? // refuerzo calculado
+  // Destino por lote (opcional, si no es individual)
+  potreroId       String?
+  categoriaId     String?
+  responsable     String?
+  observacion     String?
+  usuario         String
+  establesimiento String
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  items AplicacionSanitariaItem[]
+
+  @@index([establesimiento])
+  @@index([fecha])
+  @@index([productoId])
+  @@index([proximaDosis])
+}
+
+model AplicacionSanitariaItem {
+  id           String              @id @default(uuid())
+  aplicacionId String
+  aplicacion   AplicacionSanitaria @relation(fields: [aplicacionId], references: [id], onDelete: Cascade)
+  animalId     String
+  animal       Animal              @relation(fields: [animalId], references: [id])
+  createdAt    DateTime            @default(now())
+
+  @@index([aplicacionId])
+  @@index([animalId])
+}
+
+// ──────────────────────────────────────────────────────────────────────────
+// MÓDULO 4 · Reproducción
+// ──────────────────────────────────────────────────────────────────────────
+
+enum TipoServicio {
+  MONTA_NATURAL
+  IA
+  IATF
+}
+
+enum ResultadoPrenez {
+  PENDIENTE
+  PRENADA
+  VACIA
+}
+
+model Servicio {
+  id              String       @id @default(uuid())
+  fecha           DateTime
+  tipo            TipoServicio @default(MONTA_NATURAL)
+  vacaId          String
+  vaca            Animal       @relation("ServiciosVaca", fields: [vacaId], references: [id])
+  toroCaravana    String?
+  observacion     String?
+  usuario         String
+  establesimiento String
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  diagnosticos DiagnosticoPrenez[]
+
+  @@index([establesimiento])
+  @@index([vacaId])
+  @@index([fecha])
+}
+
+model DiagnosticoPrenez {
+  id              String          @id @default(uuid())
+  fecha           DateTime
+  animalId        String
+  animal          Animal          @relation("DiagnosticosAnimal", fields: [animalId], references: [id])
+  servicioId      String?
+  servicio        Servicio?       @relation(fields: [servicioId], references: [id], onDelete: SetNull)
+  resultado       ResultadoPrenez @default(PENDIENTE)
+  observacion     String?
+  usuario         String
+  establesimiento String
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@index([establesimiento])
+  @@index([animalId])
+  @@index([servicioId])
+}
+
+// ──────────────────────────────────────────────────────────────────────────
+// MÓDULO 5 · Económico + Trazabilidad
+// ──────────────────────────────────────────────────────────────────────────
+
+enum TipoMovimientoFinanciero {
+  INGRESO
+  EGRESO
+}
+
+enum CategoriaFinanciera {
+  VENTA_HACIENDA
+  COMPRA_HACIENDA
+  SANIDAD
+  ALIMENTACION
+  PERSONAL
+  INFRAESTRUCTURA
+  OTRO
+}
+
+model MovimientoFinanciero {
+  id              String                   @id @default(uuid())
+  fecha           DateTime
+  tipo            TipoMovimientoFinanciero
+  categoria       CategoriaFinanciera      @default(OTRO)
+  concepto        String
+  monto           Float
+  salidaId        String? // referencia opcional a una Salida
+  entradaId       String? // referencia opcional a una Entrada
+  observacion     String?
+  usuario         String
+  establesimiento String
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+
+  @@index([establesimiento])
+  @@index([fecha])
+  @@index([tipo])
+}
+
+enum EstadoGuia {
+  EMITIDA
+  EN_TRANSITO
+  CERRADA
+  ANULADA
+}
+
+model GuiaTraslado {
+  id               String     @id @default(uuid())
+  numero           String // número de guía / COTA
+  fecha            DateTime
+  origen           String
+  destino          String
+  transportista    String?
+  chapaCamion      String?
+  cantidadAnimales Int        @default(0)
+  estado           EstadoGuia @default(EMITIDA)
+  salidaId         String?
+  entradaId        String?
+  observacion      String?
+  usuario          String
+  establesimiento  String
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  @@index([establesimiento])
+  @@index([fecha])
+  @@index([estado])
 }

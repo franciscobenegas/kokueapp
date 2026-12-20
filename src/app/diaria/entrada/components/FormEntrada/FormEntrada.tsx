@@ -32,6 +32,7 @@ import React, { Dispatch, SetStateAction, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import z from "zod";
+import { defaultUnico } from "@/utils/defaultUnico";
 
 interface PropsData {
   setOpenModal: Dispatch<SetStateAction<boolean>>;
@@ -76,13 +77,21 @@ export function FormEntrada(props: PropsData) {
   const [loading, setLoading] = useState(false);
   const hoy = useMemo(() => new Date().toISOString().slice(0, 10), []);
   const [items, setItems] = useState<EntradaItemForm[]>([
-    { id: crypto.randomUUID(), categoriaId: "", cantidad: 0 },
+    {
+      id: crypto.randomUUID(),
+      categoriaId: defaultUnico(listCategorias),
+      cantidad: 0,
+    },
   ]);
 
   const addItem = () => {
     setItems([
       ...items,
-      { id: crypto.randomUUID(), categoriaId: "", cantidad: 0 },
+      {
+        id: crypto.randomUUID(),
+        categoriaId: defaultUnico(listCategorias),
+        cantidad: 0,
+      },
     ]);
   };
 
@@ -112,8 +121,8 @@ export function FormEntrada(props: PropsData) {
     resolver: zodResolver(EntradaSchema),
     defaultValues: {
       fecha: hoy,
-      propietarioId: "",
-      motivoId: "",
+      propietarioId: defaultUnico(listPropietarios),
+      motivoId: defaultUnico(listMotivoEntrada),
       NombreEstanciaOrigen: "",
     },
   });
